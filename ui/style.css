@@ -66,5 +66,6 @@ body.chatting main { margin-right: 400px; }
 .chat-head { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; } .chat-head .mute { flex: 1; }
 #chatLog { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .msg { max-width: 92%; padding: 8px 11px; border-radius: 12px; background: var(--chip); align-self: flex-start; } .msg.owner { align-self: flex-end; background: color-mix(in srgb, var(--acc) 22%, var(--card)); } .msg.err { border: 1px solid var(--bad); } .msg.wait { color: var(--mute); font-style: italic; }
-#chatForm { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); align-items: flex-end; } #chatForm textarea { min-height: 0; }
+#chatForm { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); align-items: flex-end; } #chatForm textarea { min-height: 0; flex: 1; }
+.chat-send { display: flex; flex-direction: column; gap: 4px; align-items: stretch; } .chat-send select { font: inherit; padding: 3px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
 @media (max-width: 900px) { body.chatting main { margin-right: 0; } }

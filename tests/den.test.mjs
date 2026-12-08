@@ -127,7 +127,7 @@ test('improvement: by oneself or by another role, never self-approved, bounded, 
   assert.throws(() => asRole('builder', () => run('improve.decide', { id: p1.id, approve: true })), /nobody approves their own proposal/);
   assert.throws(() => run('improve.apply', { id: p1.id }), /needs a review by someone else/);
   asRole('coach', () => run('improve.decide', { id: p1.id, approve: true }));
-  assert.throws(() => run('improve.apply', { id: p1.id }), /run den improve test/);
+  assert.throws(() => run('improve.apply', { id: p1.id }), /not measured yet/);
   const t = run('improve.test', { id: p1.id });
   assert.deepEqual([t.before, t.after, t.kept], [0, 1, true]);
   run('improve.apply', { id: p1.id });
@@ -173,6 +173,18 @@ test('the harness runs the assignee with its own model and tools, then the gates
   const ro = run('run', { id: run('task.new', { title: 'Look', assignee: 'scout' }).id, dry: true });
   assert.equal(ro.model, 'haiku'); assert.ok(!ro.args.includes('Edit') && ro.args.includes('default'));
   assert.equal(run('score').roles.builder.runs, 1);
+});
+
+test('an approved change that names an eval suite: measured first, or applied on the owner\'s word only', () => {
+  const dir = fresh();
+  const f = 'corp/offices/engineering/roles/builder.md', old = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').find((l) => l.startsWith('- '));
+  const pr = run('improve.propose', { by: 'coach', file: f, title: 'Sharper', old, new: `${old} Sharper.`, eval: 'habits' });
+  run('improve.decide', { id: pr.id, approve: true });
+  assert.throws(() => run('improve.apply', { id: pr.id }), /not measured yet.*--unmeasured/);
+  assert.throws(() => asRole('coach', () => run('improve.apply', { id: pr.id, unmeasured: true })), /owner's/);
+  assert.equal(run('improve.apply', { id: pr.id, unmeasured: true }).file, f);
+  assert.ok(fs.readFileSync(path.join(dir, f), 'utf8').includes('Sharper.'));
+  assert.ok(core.events().some((e) => e.kind === 'improve.apply' && e.unmeasured === true));
 });
 
 test('the guard: secrets always, switches for what leaves or destroys, the framework itself in an agent run', () => {
@@ -234,7 +246,7 @@ test('a run tells a role without a shell not to try den commands, and carries th
   assert.ok(fs.existsSync(path.join(dir, '.den', 'guard.settings.json')));
 });
 
-test('the front desk chat: Claude Code with den commands only, one conversation resumed, history kept', async () => {
+test('the front desk chat: a quick model answers the simple, the picked model does the work with den commands only', async () => {
   const dir = fresh();
   const logf = path.join(dir, 'chat.log'); process.env.FAKE_CLAUDE_LOG = logf;
   const server = http.createServer(handler('tok')).listen(0, '127.0.0.1');
@@ -248,17 +260,24 @@ test('the front desk chat: Claude Code with den commands only, one conversation 
     await new Promise((r) => setTimeout(r, 30));
     assert.equal((await post({ text: 'and again' })).status, 400, 'one message at a time');
     const a = await (await first).json();
-    assert.deepEqual([a.ok, a.reply.who, a.reply.error, a.reply.cost], [true, 'desk', false, 0.01]);
-    await post({ text: 'Add an office' });
+    assert.deepEqual([a.ok, a.reply.who, a.reply.error, a.reply.cost, a.reply.via, a.reply.model], [true, 'desk', false, 0.01, 'quick', 'haiku'], 'a simple question: the quick model answers by itself');
+    assert.equal((await post({ text: 'Add an office', model: 'gpt' })).status, 400, 'only the models on the list');
+    const b = await (await post({ text: 'Add an office', model: 'opus' })).json();
+    assert.deepEqual([b.reply.via, b.reply.model, b.reply.cost], ['full', 'opus', 0.02], 'real work: the model the owner picked, and both calls are counted');
+    const c = await (await post({ text: 'Rename it' })).json();
+    assert.equal(c.reply.model, 'sonnet', 'no pick: the company default');
     const calls = fs.readFileSync(logf, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-    assert.equal(calls.length, 2);
-    assert.ok(!calls[0].args.includes('--resume'));
-    assert.equal(calls[1].args[calls[1].args.indexOf('--resume') + 1], 'sess-1', 'the second message goes on in the same conversation');
-    const allowed = calls[0].args.slice(calls[0].args.indexOf('--allowedTools') + 1).filter((x) => /Bash|PowerShell/.test(x));
+    const arg = (x, flag) => x.args[x.args.indexOf(flag) + 1];
+    assert.deepEqual(calls.map((x) => arg(x, '--model')), ['haiku', 'haiku', 'opus', 'haiku', 'sonnet']);
+    for (const t of [calls[0], calls[1], calls[3]]) assert.ok(arg(t, '--tools') === '' && !t.args.includes('--allowedTools') && !t.args.includes('--resume'), 'the quick model has no tools and no session');
+    assert.ok(!calls[2].args.includes('--resume') && /answered by the quick desk[\s\S]*Two tasks are open/.test(calls[2].input), 'the full desk is told what the quick desk answered');
+    assert.equal(arg(calls[4], '--resume'), 'sess-1', 'the next message goes on in the same conversation');
+    const allowed = calls[2].args.slice(calls[2].args.indexOf('--allowedTools') + 1).filter((x) => /Bash|PowerShell/.test(x));
     assert.ok(allowed.length && allowed.every((x) => /\(node \.?[\\/]?den\.mjs:\*\)$/.test(x)), 'the shell only for den commands');
-    assert.ok(calls[0].args.includes('--settings') && !calls[0].agent, 'guarded, and as the owner, not as an agent');
+    assert.ok(calls[2].args.includes('--settings') && !calls[2].agent, 'guarded, and as the owner, not as an agent');
     const hist = await (await fetch(base, { headers: h })).json();
-    assert.deepEqual(hist.messages.map((m) => m.who), ['owner', 'desk', 'owner', 'desk']);
+    assert.deepEqual([hist.models, hist.model], [['haiku', 'sonnet', 'opus'], 'sonnet']);
+    assert.deepEqual(hist.messages.map((m) => m.who), ['owner', 'desk', 'owner', 'desk', 'owner', 'desk']);
     assert.equal((await (await post({ reset: true })).json()).ok, true);
     assert.equal((await (await fetch(base, { headers: h })).json()).messages.length, 0);
     assert.equal(fs.readdirSync(path.join(dir, '.den', 'archive', 'chat')).length, 1, 'a cleared chat is archived, not deleted');

@@ -30,7 +30,7 @@ The **Overview** tab tells you what waits for you ("What to do next") and holds 
 
 Press **Chat** and write what you want in your own words, in any language. The front desk is Claude Code running on your machine: it reads the company and changes it with the same commands the buttons use, behind the same guard. It asks before anything that spends more money (running an agent), and after every answer the framework checks that the company is still consistent.
 
-![The chat drawer: a question about open tasks, then "add a Marketing office with a copywriter and give it a task"](docs/img/chat.jpg)
+![The chat drawer: questions answered by the quick model for a cent, a change done by the picked model, the model box next to Send](docs/img/chat.jpg)
 
 Things to try:
 
@@ -39,7 +39,7 @@ Things to try:
 - "The builder keeps forgetting tests. Propose a change to its card."
 - "Make the reviewer stricter about missing evidence." (a wording change to a role card)
 
-Each message costs a little (about $0.15 to $0.25 on the default model in our trials). The model and the budget of one message are `model_chat` and `chat_budget_usd` in `corp/company.md`. **New chat** starts a fresh conversation; the old one is archived.
+**What a message costs.** A small model (`model_triage`, haiku) reads every message first, with a short snapshot of the company and no tools. A simple question ("what is open?", "who reviews the builder?") it answers by itself: about $0.01 in our trials, marked *quick answer*. Anything else - a change, a run, something that needs a file, or a doubt - goes to Claude Code with den commands on the model you pick in the box next to **Send** (the default is `model_chat` in `corp/company.md`): about $0.15 to $0.25 a message on sonnet in our trials. Every answer shows the model and the cost. With a Claude subscription these figures are what the usage is worth at API prices, not a separate bill. **New chat** starts a fresh conversation; the old one is archived.
 
 ### Who relates to whom
 
@@ -98,7 +98,7 @@ The company learns from its own records, on purpose slowly.
 
 - **Who may improve whom.** Any role may propose a change to its own card, or to another role's card, a skill, a template or a memory card (`den improve propose --by <role>`). So a role can improve itself, and a coach, a lead or a reviewer can improve it from outside.
 - **Nobody approves their own change.** A proposal needs a decision from someone who did not write it.
-- **Measured.** Name an eval suite and `den improve test` replays the role on fixed cases before and after, judged by plain rules. A change that scores lower is not applied.
+- **Measured.** Name an eval suite and `den improve test` replays the role on fixed cases before and after, judged by plain rules. A change that scores lower is not applied. A proposal that names a suite is measured before it is applied; only you can waive that (**Apply without measuring**, or `den improve apply <id> --unmeasured`), and the ledger records it.
 - **Bounded.** Every file has a size budget (a role card 3,000 characters, a skill 2,000, a memory card 400). `apply` refuses a change that passes it: to add, take something out in the same proposal.
 - **Memory has a shelf limit.** At most 12 cards a role, one fact a card. A full shelf takes a new card only after a merge or a retire. Cards count their uses; `den memory stale` and `den improve suggest` point at the unused and the near-duplicates.
 - **Guarded.** What gives power or moves the measure - tools, write access, the model, gates, the company card, the evals - is decided by you, whoever proposed it.

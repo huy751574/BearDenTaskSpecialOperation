@@ -6,6 +6,7 @@ model_build: sonnet
 model_lookup: haiku
 model_review: sonnet
 model_chat: sonnet
+model_triage: haiku
 chat_budget_usd: 1
 switch_push: false
 switch_deploy: false

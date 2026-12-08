@@ -77,7 +77,7 @@ function nextSteps() {
     else if (t.status === 'blocked') out.push([`${t.id} is blocked`, t.title, btn('Open', 'task', { id: t.id })]);
   }
   for (const p of S.proposals) {
-    if (p.status === 'approved') out.push([`${p.id} is approved and not applied`, p.title, btn('Apply', 'papply', { id: p.id }, 'go')]);
+    if (p.status === 'approved') out.push([`${p.id} is approved and not applied`, p.title, p.eval && typeof p.score_after !== 'number' ? btn('Open', 'go', { tab: 'Improve' }) : btn('Apply', 'papply', { id: p.id }, 'go')]);
     else if (['draft', 'tested', 'reviewed'].includes(p.status)) out.push([`${p.id} waits for a decision${p.guarded ? ' (yours: it is guarded)' : ''}`, p.title, btn('Read', 'prop', { id: p.id })]);
   }
   for (const p of S.problems) out.push(['The company does not check', p, '']);
@@ -138,7 +138,7 @@ const V = {
       rolesOf(o).forEach((role, i) => { pos[role.id] = { x: x + PAD, y: y + HEAD + i * (CH + 8) }; });
     }));
     const zname = (z) => (z === '@owner' ? 'Owner' : S.offices.find((o) => o.id === z)?.name || z);
-    const drawn = kinds.filter((k) => hot || shown.has(k)); // (a picked card shows every kind it has)
+    const drawn = kinds.filter((k) => shown.has(k)); // (the kinds switched on above, also when one card is picked)
     const between = new Map();
     for (const e of S.edges) { if (!drawn.includes(e.kind) || (hot && e.from !== hot && e.to !== hot)) continue; const fz = zoneOf(e.from), tz = zoneOf(e.to); if (!zbox[fz] || !zbox[tz] || fz === tz) continue; const k = [fz, tz, e.kind].join('|'); between.set(k, (between.get(k) || 0) + 1); }
     const arrows = [...between].map(([k, count]) => {
@@ -173,10 +173,17 @@ const V = {
   },
   Improve() {
     const open = (p) => !['applied', 'rejected', 'reverted'].includes(p.status);
+    const unmeasured = (p) => p.eval && typeof p.score_after !== 'number';
+    const measure = (p, cls) => btn('Measure ($)', 'ptest', { id: p.id }, cls, 'Replay the eval suite before and after'), reject = (p) => btn('Reject', 'pdecide', { id: p.id, d: 'reject' }, 'no');
+    // (one next step at a time: approve, then measure when a suite is named, then apply)
+    const pbtns = (p) => (p.status !== 'approved' ? (p.eval ? measure(p, '') : '') + btn('Approve', 'pdecide', { id: p.id, d: 'approve' }, 'go') + reject(p)
+      : unmeasured(p) ? measure(p, 'go') + btn('Apply without measuring', 'papply', { id: p.id, unmeasured: 1 }) + reject(p)
+      : btn('Apply', 'papply', { id: p.id }, 'go') + reject(p));
+    const pnote = (p) => (p.status !== 'approved' ? '' : `<p class="small mute"><b>Approved.</b> ${unmeasured(p) ? `It names the eval suite "${esc(p.eval)}": measure it, then apply. Or apply it as it is, on your own word.` : 'Apply puts the new text in the file; Undo takes it back.'}</p>`);
     const prop = (p) => `<section class="card"><h3>${esc(p.id)} ${esc(p.title)}</h3><p>${chips([p.status], p.status === 'applied' ? 'ok' : p.status === 'rejected' ? 'bad' : '')}${p.guarded ? '<span class="chip warn">guarded: you decide</span>' : ''}</p>
       <dl class="kv"><dt>changes</dt><dd>${esc(p.file)}</dd><dt>proposed by</dt><dd>${esc(title(p.by))}</dd><dt>reviewed by</dt><dd>${esc(p.reviewed_by ? title(p.reviewed_by) : 'nobody yet')}</dd><dt>size</dt><dd>${esc(p.size_before)} → ${esc(p.size_after)} characters (${p.size_after - p.size_before >= 0 ? '+' : ''}${p.size_after - p.size_before})</dd>
       ${p.eval ? `<dt>measured on</dt><dd>${esc(p.eval)}: ${p.score_after === undefined ? 'not measured yet' : `${p.score_before} → ${p.score_after}`}</dd>` : ''}</dl>
-      <div class="row">${btn('Read', 'prop', { id: p.id })}${open(p) ? `${p.eval ? btn('Measure ($)', 'ptest', { id: p.id }, '', 'Replay the eval suite before and after') : ''}${btn('Approve', 'pdecide', { id: p.id, d: 'approve' }, 'go')}${btn('Reject', 'pdecide', { id: p.id, d: 'reject' }, 'no')}${p.status === 'approved' ? btn('Apply', 'papply', { id: p.id }, 'go') : ''}` : ''}${p.status === 'applied' ? btn('Undo', 'prevert', { id: p.id }, 'no') : ''}</div></section>`;
+      ${pnote(p)}<div class="row">${btn('Read', 'prop', { id: p.id })}${open(p) ? pbtns(p) : ''}${p.status === 'applied' ? btn('Undo', 'prevert', { id: p.id }, 'no') : ''}</div></section>`;
     const shelves = [...new Set(S.memory.map((m) => m.role))];
     return `<section class="card"><b>How the company gets better.</b> An agent (or another agent on its behalf) proposes one small change; someone else approves it; it can be measured and undone. Prompts and memory have size limits, so improving means replacing, not piling up. Start from an agent's card: <i>Improve</i> or <i>+ Lesson</i>.</section>
       <h2>Proposals</h2><div class="grid">${S.proposals.slice().reverse().map(prop).join('') || '<p class="mute">No proposal yet.</p>'}</div>
@@ -207,12 +214,19 @@ function taskDialog(id) {
 }
 
 // ---- the chat with the front desk ----
-const bubble = (m) => `<div class="msg ${m.who} ${m.error ? 'err' : ''}"><div class="prose">${md(m.text)}</div>${m.cost ? `<span class="small mute">$${Number(m.cost).toFixed(2)}</span>` : ''}</div>`;
-async function chatLoad() { try { const h = await api('/api/chat'); $('#chatLog').innerHTML = h.messages.map(bubble).join('') || '<p class="mute small">Say what you want in your own words. The front desk reads the company and changes it with the same commands the buttons use. Each message spends a little money.</p>'; $('#chatLog').scrollTop = 1e9; } catch (e) { say(e.message, true); } }
+const bubble = (m) => `<div class="msg ${m.who} ${m.error ? 'err' : ''}"><div class="prose">${md(m.text)}</div>${m.who === 'desk' && (m.model || m.cost) ? `<span class="small mute">${esc([m.via === 'quick' ? 'quick answer' : '', m.model || '', m.cost ? (m.cost < 0.01 ? 'under $0.01' : `$${Number(m.cost).toFixed(2)}`) : ''].filter(Boolean).join(' · '))}</span>` : ''}</div>`;
+function chatModels(h) {
+  const sel = $('#chatModel'); if (sel.options.length || !h.models) return;
+  const mine = localStorage.getItem('den.chatModel');
+  sel.innerHTML = h.models.map((m) => `<option value="${esc(m)}">${esc(m)}${m === h.model ? ' (default)' : ''}</option>`).join('');
+  sel.value = h.models.includes(mine) ? mine : h.model;
+  sel.addEventListener('change', () => localStorage.setItem('den.chatModel', sel.value));
+}
+async function chatLoad() { try { const h = await api('/api/chat'); chatModels(h); $('#chatLog').innerHTML = h.messages.map(bubble).join('') || '<p class="mute small">Say what you want in your own words. The front desk reads the company and changes it with the same commands the buttons use. A quick model answers simple questions for about a cent; real work goes to the model you pick below and costs more. Every answer shows its cost.</p>'; $('#chatLog').scrollTop = 1e9; } catch (e) { say(e.message, true); } }
 async function chatSend(text) {
   const log = $('#chatLog'), b = $('#chatSend');
   log.insertAdjacentHTML('beforeend', bubble({ who: 'owner', text }) + '<div class="msg desk wait" id="chatWait">Working…</div>'); log.scrollTop = 1e9; b.disabled = true;
-  try { await api('/api/chat', { text }); } catch (e) { say(e.message, true); }
+  try { await api('/api/chat', { text, model: $('#chatModel').value || undefined }); } catch (e) { say(e.message, true); }
   b.disabled = false; await chatLoad(); await load(true);
 }
 
@@ -247,7 +261,8 @@ const H = {
   async propose(d) { const v = await ask(`Improve ${title(d.role)}`, [{ k: 'title', label: 'Title', need: true }, { k: 'problem', label: 'The problem, from the record', type: 'area', need: true }, { k: 'old', label: 'Text to replace, exactly as in the card (empty = add at the end)', type: 'area' }, { k: 'new', label: 'New text (empty = remove)', type: 'area' }, { k: 'measure', label: 'How we will know it helped' }, { k: 'eval', label: 'Measure on an eval suite (optional)', type: 'select', options: ['', ...S.suites], value: '' }], 'Propose', 'Easier: ask the chat to write the proposal for you.'); if (v) act('improve.propose', { file: `corp/offices/${d.office}/roles/${d.role}.md`, ...v }, () => { tab = 'Improve'; location.hash = tab; render(); }); },
   async prop(d) { try { const r = await api('/api/act', { cmd: 'improve.show', args: { id: d.id } }); show(`${r.result.id} ${r.result.title}`, `<div class="brief">${brief(r.result.body)}</div>`); } catch (e) { say(e.message, true); } },
   pdecide: (d) => act('improve.decide', { id: d.id, [d.d]: true }),
-  papply: (d) => act('improve.apply', { id: d.id }, () => act('build', {})),
+  papply: (d) => { if (!d.unmeasured || confirm('Apply this change without measuring it first? You can still undo it.')) act('improve.apply', { id: d.id, unmeasured: !!d.unmeasured }, () => act('build', {})); },
+  go: (d) => { location.hash = d.tab; },
   prevert: (d) => { if (confirm('Put the old text back?')) act('improve.revert', { id: d.id }, () => act('build', {})); },
   ptest: (d) => { if (confirm('Measure this proposal? It replays the eval suite twice with Claude Code and spends money.')) act('improve.test', { id: d.id }); },
 };
