@@ -12,8 +12,15 @@
   <h1 id="co">Den</h1>
   <nav id="tabs"></nav>
   <span id="msg" role="status"></span>
+  <button class="btn go" data-act="newTask">+ New task</button>
+  <button class="btn" data-act="chatToggle" id="chatBtn">Chat</button>
 </header>
 <main id="view"></main>
+<aside id="chat" hidden aria-label="Chat with the front desk">
+  <div class="chat-head"><b>Front desk</b><span class="mute small">Claude Code works on this company</span><button class="btn small" data-act="chatReset">New chat</button><button class="btn small" data-act="chatToggle" aria-label="Close chat">✕</button></div>
+  <div id="chatLog"></div>
+  <form id="chatForm"><textarea id="chatIn" rows="3" placeholder="Ask, or say what to change. Example: Add a Marketing office with a copywriter, and give the copywriter a task to write the launch post."></textarea><button class="btn go" id="chatSend">Send</button></form>
+</aside>
 <dialog id="dlg"><form method="dialog" id="dlgf"></form></dialog>
 <script src="app.js" type="module"></script>
 </body>

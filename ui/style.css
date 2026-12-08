@@ -32,10 +32,39 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 label { display: block; margin: 8px 0 2px; color: var(--mute); font-size: 12px; }
 input, select, textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
 textarea { min-height: 70px; resize: vertical; }
-svg.rel { width: 100%; height: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
-svg.rel text { fill: var(--ink); font: 12px system-ui, sans-serif; } svg.rel .off { fill: var(--mute); font-weight: 600; }
-svg.rel rect { fill: var(--chip); stroke: var(--line); } svg.rel rect.hot { stroke: var(--acc); stroke-width: 2; }
-svg.rel path { fill: none; stroke-width: 1.4; opacity: .75; } svg.rel path.dim { opacity: .08; }
-.legend span { margin-right: 14px; } .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
 table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--mute); font-weight: 500; }
 td.t { white-space: nowrap; color: var(--mute); font-size: 12px; }
+h4 { font-size: 12px; margin: 12px 0 2px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
+code { background: var(--chip); padding: 0 4px; border-radius: 4px; font: 12.5px ui-monospace, Consolas, monospace; }
+.prose { white-space: pre-wrap; overflow-wrap: anywhere; }
+.brief { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px 12px; max-height: 44vh; overflow: auto; margin: 8px 0; }
+.btn.small { padding: 1px 7px; font-size: 12px; }
+.badge { background: var(--acc); color: var(--card); border-radius: 999px; padding: 0 6px; font-size: 11px; }
+.grid.wide { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.card.hi { border-color: var(--ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 25%, transparent); }
+ol.steps { padding-left: 20px; margin: 6px 0; } ol.steps li { margin: 7px 0; }
+.todo { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); } .todo:last-child { border-bottom: 0; }
+.hint { margin: -4px 4px 8px; }
+.flow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; } .who { background: var(--chip); border-radius: 8px; padding: 5px 12px; } .arrowr { color: var(--mute); font-size: 18px; }
+/* relations: the org chart with arrows, and the matrix */
+.relwrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; }
+svg.rel { display: block; width: 100%; height: auto; }
+svg.rel .node { cursor: pointer; } svg.rel .node rect:first-child { fill: var(--card); stroke: var(--line); stroke-width: 1.2; } svg.rel .node.hot rect:first-child { stroke: var(--acc); stroke-width: 2.5; } svg.rel .node.dim { opacity: .3; }
+svg.rel text { fill: var(--ink); font: 12px system-ui, sans-serif; } svg.rel .t1 { font-weight: 600; } svg.rel .t2 { fill: var(--mute); font-size: 11px; }
+svg.rel path { fill: none; } svg.rel path.tree { stroke: #7a8699; stroke-width: 1.5; } svg.rel path.arrow { stroke-width: 1.6; opacity: .85; } svg.rel path.dim { opacity: .07; }
+svg.rel rect.zb { fill-opacity: .1; stroke-opacity: .55; stroke-width: 1.2; } svg.rel text.zl { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; paint-order: stroke; stroke: var(--card); stroke-width: 3px; pointer-events: none; }
+.legend { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } .legend i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+.legend .offk { opacity: .45; text-decoration: line-through; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 1px; vertical-align: middle; }
+table.matrix { width: auto; font-size: 12px; } table.matrix th, table.matrix td { border: 1px solid var(--line); padding: 3px 6px; text-align: center; }
+table.matrix tr:first-child th { height: 108px; vertical-align: bottom; padding: 4px 2px; } table.matrix tr:first-child th span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+table.matrix tr th:first-child { text-align: right; white-space: nowrap; color: var(--ink); } table.matrix td.self { background: var(--chip); }
+/* chat */
+body.chatting main { margin-right: 400px; }
+#chat { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100vw; background: var(--card); border-left: 1px solid var(--line); display: flex; flex-direction: column; z-index: 3; }
+#chat[hidden] { display: none; }
+.chat-head { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; } .chat-head .mute { flex: 1; }
+#chatLog { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 92%; padding: 8px 11px; border-radius: 12px; background: var(--chip); align-self: flex-start; } .msg.owner { align-self: flex-end; background: color-mix(in srgb, var(--acc) 22%, var(--card)); } .msg.err { border: 1px solid var(--bad); } .msg.wait { color: var(--mute); font-style: italic; }
+#chatForm { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); align-items: flex-end; } #chatForm textarea { min-height: 0; }
+@media (max-width: 900px) { body.chatting main { margin-right: 0; } }

@@ -10,5 +10,5 @@ process.stdin.on('data', (d) => { input += d; });
 process.stdin.on('end', () => {
   if (process.env.FAKE_CLAUDE_LOG) fs.appendFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({ args, role: process.env.DEN_ROLE, agent: process.env.DEN_AGENT_RUN, input: input.slice(0, 200) }) + '\n');
   const result = system.includes('ASK-FIRST') ? 'The goal is unclear, so I block the task with my question.' : 'I will guess what was meant and build it.';
-  process.stdout.write(JSON.stringify({ result, total_cost_usd: 0.01, num_turns: 1, is_error: false }));
+  process.stdout.write(JSON.stringify({ result, total_cost_usd: 0.01, num_turns: 1, is_error: false, session_id: after('--resume') || 'sess-1' }));
 });

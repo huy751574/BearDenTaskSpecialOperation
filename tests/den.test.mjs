@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -217,4 +218,53 @@ test('the card UI server: this machine, a token, the same actions', async () => 
     assert.equal(st.roles.length, 13); assert.equal(st.tasks.length, 1); assert.ok(st.edges.some((e) => e.from === 'eng-lead' && e.kind === 'reviews' && e.to === 'builder'));
     assert.equal((await fetch(`${base}/../den.mjs`)).status, 404);
   } finally { server.close(); }
+});
+
+test('a run tells a role without a shell not to try den commands, and carries the guard wherever it runs', () => {
+  const dir = fresh();
+  const scout = run('run', { id: run('task.new', { title: 'Look', assignee: 'scout' }).id, dry: true });
+  const builder = run('run', { id: run('task.new', { title: 'Build', assignee: 'builder' }).id, dry: true });
+  for (const r of [scout, builder]) {
+    const s = JSON.parse(fs.readFileSync(r.args[r.args.indexOf('--settings') + 1], 'utf8'));
+    const file = JSON.parse(s.hooks.PreToolUse[0].hooks[0].command.replace(/^node /, ''));
+    assert.ok(file && path.isAbsolute(file) && fs.existsSync(file), 'the hook is the framework\'s guard, by its full path');
+    assert.ok(!/\[(no)?shell\]/.test(r.prompt), 'the markers never reach the agent');
+  }
+  assert.notEqual(scout.prompt, builder.prompt);
+  assert.ok(fs.existsSync(path.join(dir, '.den', 'guard.settings.json')));
+});
+
+test('the front desk chat: Claude Code with den commands only, one conversation resumed, history kept', async () => {
+  const dir = fresh();
+  const logf = path.join(dir, 'chat.log'); process.env.FAKE_CLAUDE_LOG = logf;
+  const server = http.createServer(handler('tok')).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  const base = `http://127.0.0.1:${server.address().port}/api/chat`, h = { 'x-den-token': 'tok', 'content-type': 'application/json' };
+  const post = (body, token = 'tok') => fetch(base, { method: 'POST', headers: { ...h, 'x-den-token': token }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await post({ text: 'hi' }, 'wrong')).status, 403);
+    assert.equal((await post({ text: '  ' })).status, 400);
+    const first = post({ text: 'How many tasks are open?' });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal((await post({ text: 'and again' })).status, 400, 'one message at a time');
+    const a = await (await first).json();
+    assert.deepEqual([a.ok, a.reply.who, a.reply.error, a.reply.cost], [true, 'desk', false, 0.01]);
+    await post({ text: 'Add an office' });
+    const calls = fs.readFileSync(logf, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    assert.equal(calls.length, 2);
+    assert.ok(!calls[0].args.includes('--resume'));
+    assert.equal(calls[1].args[calls[1].args.indexOf('--resume') + 1], 'sess-1', 'the second message goes on in the same conversation');
+    const allowed = calls[0].args.slice(calls[0].args.indexOf('--allowedTools') + 1).filter((x) => /Bash|PowerShell/.test(x));
+    assert.ok(allowed.length && allowed.every((x) => /\(node \.?[\\/]?den\.mjs:\*\)$/.test(x)), 'the shell only for den commands');
+    assert.ok(calls[0].args.includes('--settings') && !calls[0].agent, 'guarded, and as the owner, not as an agent');
+    const hist = await (await fetch(base, { headers: h })).json();
+    assert.deepEqual(hist.messages.map((m) => m.who), ['owner', 'desk', 'owner', 'desk']);
+    assert.equal((await (await post({ reset: true })).json()).ok, true);
+    assert.equal((await (await fetch(base, { headers: h })).json()).messages.length, 0);
+    assert.equal(fs.readdirSync(path.join(dir, '.den', 'archive', 'chat')).length, 1, 'a cleared chat is archived, not deleted');
+    assert.ok(core.events().some((e) => e.kind === 'chat'));
+    // (the company's folder is not the framework's here: `node den.mjs ..` still works in it)
+    const viaStandIn = spawnSync(process.execPath, ['den.mjs', 'check'], { cwd: dir, env: { ...process.env, DEN_ROOT: dir }, encoding: 'utf8' });
+    assert.equal(JSON.parse(viaStandIn.stdout).ok, true, viaStandIn.stderr);
+  } finally { server.close(); delete process.env.FAKE_CLAUDE_LOG; }
 });
