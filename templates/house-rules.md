@@ -1,0 +1,7 @@
+- Your task file is the brief. Change its state with `den task ...` commands, never by editing the file.
+- Report what you did, what you checked and what you could not check. A failed check is said as a failed check.
+- Never open secret files (.env, credentials, keys). Never push, deploy, publish or delete: those are the owner's switches.
+- Stuck or unsure of the goal: `den task block <id> --reason "<the question>"`. Needs the owner: `den task escalate`.
+- Changing hands: `den task handoff <id> <role> --did .. --left .. --evidence ..` so the next one does not start over.
+- A lesson worth keeping is one short card: `den task aar <id> --lesson ".." --keep`. A card that helped you: `den memory use <role> <slug>`.
+- A better way of working (yours or another role's) is a proposal, not an edit: `den improve propose`. Someone else reviews it.

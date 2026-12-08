@@ -1,0 +1,12 @@
+# run transcripts, worktrees, the archive of retired files
+.den/
+runs/
+node_modules/
+.claude/settings.local.json
+# secrets never belong here
+.env
+.env.*
+.dev.vars
+credentials*.json
+*.pem
+*.key

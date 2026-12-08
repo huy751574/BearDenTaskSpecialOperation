@@ -1,0 +1,41 @@
+:root { --bg: #f5f4f0; --card: #fff; --ink: #1d1c1a; --mute: #6b6861; --line: #dddad2; --acc: #8a5a1c; --ok: #2d7a46; --bad: #b3372f; --warn: #a66a00; --chip: #efece5; }
+@media (prefers-color-scheme: dark) { :root { --bg: #17161a; --card: #222126; --ink: #ecebe7; --mute: #a09d96; --line: #37353c; --acc: #e0a85a; --ok: #6fca8c; --bad: #f08a80; --warn: #e6b450; --chip: #2e2c33; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 2; }
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 15px; margin: 18px 0 8px; }
+h3 { font-size: 14px; margin: 0 0 4px; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button, .btn { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+nav button[aria-current="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.btn:hover, nav button:hover { border-color: var(--acc); }
+.btn.go { border-color: var(--ok); color: var(--ok); } .btn.no { border-color: var(--bad); color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: default; }
+#msg { margin-left: auto; color: var(--mute); max-width: 46ch; } #msg.bad { color: var(--bad); }
+main { padding: 14px 18px 60px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.card.click { cursor: pointer; } .card.click:hover { border-color: var(--acc); }
+.card p { margin: 4px 0; } .mute { color: var(--mute); } .small { font-size: 12px; }
+.chip { display: inline-block; background: var(--chip); border-radius: 999px; padding: 1px 8px; margin: 2px 4px 2px 0; font-size: 12px; white-space: nowrap; }
+.chip.ok { color: var(--ok); } .chip.bad { color: var(--bad); } .chip.warn { color: var(--warn); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; } .kv dt { color: var(--mute); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+.bar { height: 5px; background: var(--chip); border-radius: 3px; overflow: hidden; margin: 6px 0 2px; } .bar i { display: block; height: 100%; background: var(--acc); } .bar.full i { background: var(--bad); }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 10px; overflow-x: auto; align-items: start; }
+.col { background: var(--chip); border-radius: 10px; padding: 8px; min-height: 80px; } .col h3 { margin: 2px 4px 8px; }
+.col .card { margin-bottom: 8px; padding: 9px 11px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--chip); padding: 10px; border-radius: 8px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; max-height: 50vh; overflow: auto; margin: 8px 0; }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); padding: 18px; width: min(680px, 94vw); max-height: 90vh; }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+label { display: block; margin: 8px 0 2px; color: var(--mute); font-size: 12px; }
+input, select, textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+textarea { min-height: 70px; resize: vertical; }
+svg.rel { width: 100%; height: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+svg.rel text { fill: var(--ink); font: 12px system-ui, sans-serif; } svg.rel .off { fill: var(--mute); font-weight: 600; }
+svg.rel rect { fill: var(--chip); stroke: var(--line); } svg.rel rect.hot { stroke: var(--acc); stroke-width: 2; }
+svg.rel path { fill: none; stroke-width: 1.4; opacity: .75; } svg.rel path.dim { opacity: .08; }
+.legend span { margin-right: 14px; } .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
+table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--mute); font-weight: 500; }
+td.t { white-space: nowrap; color: var(--mute); font-size: 12px; }

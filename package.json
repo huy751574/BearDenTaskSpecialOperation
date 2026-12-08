@@ -1,0 +1,15 @@
+{
+  "name": "bear-den-task-special-operation",
+  "version": "0.1.0",
+  "description": "A local framework to run a company of Claude Code agents from files: offices, roles, tasks, a harness, a card UI, bounded self-improvement.",
+  "type": "module",
+  "private": true,
+  "bin": { "den": "den.mjs" },
+  "scripts": {
+    "test": "node --test",
+    "den": "node den.mjs",
+    "ui": "node den.mjs ui"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
